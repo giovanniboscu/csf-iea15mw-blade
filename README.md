@@ -336,6 +336,29 @@ This licensing choice is intended to facilitate integration
 with independent structural analysis software, including
 open-source and proprietary solvers.
 
+---
+
+## Development and Verification
+
+This project was developed with assistance from generative
+artificial intelligence tools.
+
+The author defined the conceptual framework, geometric reconstruction
+strategy, software requirements, verification criteria, and
+reproducibility procedure.
+
+AI tools were also used to propose implementation details, numerical
+algorithms, software structures, and documentation. These contributions
+were accepted, modified, or rejected based on their consistency with
+the intended methodology and the results of the verification process.
+
+The reconstructed geometry was examined through consistency checks,
+sectional comparisons, and numerical audits. Further geometric
+verification is required. No structural or mechanical validation
+is claimed.
+
+Responsibility for the methodology, verification, released software,
+generated datasets, and conclusions remains with the author.
 The GPL-3.0 license applies to the repository's source code,
 not to the generated geometric and numerical datasets.
 
