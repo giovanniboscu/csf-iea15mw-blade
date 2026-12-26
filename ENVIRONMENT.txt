@@ -1,0 +1,18 @@
+Reference numerical environment
+===============================
+
+Python: 3.13.12 (Anaconda)
+Compiler: GCC 14.3.0
+Operating system: Linux (WSL2)
+Kernel: 5.15.167.4-microsoft-standard-WSL2
+Architecture: x86_64
+glibc: 2.36
+
+Shapely: 2.2.0
+GEOS: 3.14.1
+NumPy: 2.4.6
+SciPy: 1.15.3
+PyYAML: 6.0.5
+Matplotlib: 3.11.2
+sectionproperties: 3.10.2
+csfpy: 0.3.0

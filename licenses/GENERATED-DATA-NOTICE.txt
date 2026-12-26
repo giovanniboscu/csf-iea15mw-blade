@@ -1,0 +1,21 @@
+CSF reconstruction of the IEA-15-240-RWT blade
+
+Original data source:
+https://github.com/IEAWindSystems/IEA-15-240-RWT
+
+Source commit:
+27ec26872d043da893ba16892b6a6d97b057161e
+
+Original file:
+WT_Ontology/IEA-15-240-RWT.yaml
+
+The original dataset is licensed under Apache License 2.0.
+
+The generated models are independent geometric reconstructions
+obtained through discretization, affine projection and conversion
+to the Continuous Section Field (CSF) representation.
+
+Generated geometric and numerical datasets are distributed
+under Apache License 2.0.
+
+These are not official or structurally validated IEA models.

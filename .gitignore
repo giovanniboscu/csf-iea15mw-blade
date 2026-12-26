@@ -1,0 +1,19 @@
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Extracted model archives
+/models/extracted/
+
+# Downloaded source and regenerated data
+/source/
+/reproduced/
+/reinforcements.yaml
+/.blade-build-*/
+
+# Temporary files
+/listfiles.txt
+*.log
+*~
