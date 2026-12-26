@@ -62,78 +62,129 @@ python verify.py --projection affine --models models/extracted/blade_affine
 
 The expected result is `REPRODUCIBILITY CHECK: PASS`. This checks the manifests and audit reports and the existence of accepted YAML files, not every vertex coordinate or mechanical behavior.
 
-### Data access for a future solver adapter
+### On-demand sectional analysis for external solvers
 
-The `segments.csv` manifest identifies accepted segment files, their normalized longitudinal coordinates, global Z limits, active source layers and domain counts. Each segment YAML gives the two endpoint sections (`S0`, `S1`) with polygon identifiers and corresponding ordered vertices. `CSFReader` loads these native geometry definitions; `CSFStacked` assembles contiguous runs without connecting rejected intervals.
+An external solver can request geometry and sectional properties at its own longitudinal stations, without loading the complete blade or adopting its discretization.
 
-For example, the following Python snippet loads the accepted blocks and evaluates native geometry-based section properties at Z = 20 m:
+The `segments.csv` manifest identifies accepted segment files, their normalized longitudinal coordinates, global Z limits, active source layers and domain counts. Each native CSF YAML contains the two endpoint sections (`S0`, `S1`) with polygon identifiers and corresponding ordered vertices. `CSFReader` loads these native geometry definitions; `CSFStacked` assembles contiguous runs without connecting rejected intervals.
 
-```python
-import sys
-from pathlib import Path
+The selective loader uses the manifest to identify only the trunk(s) required at the requested Z coordinate. It validates their geometry, constructs a local `CSFStacked` object, and caches recently accessed data. At a shared endpoint it may load both adjoining accepted trunks. It does not need to load all 268 accepted trunks.
 
-sys.path.insert(0, "scripts")
-from load_composite_blocks_sections import load_blocks, section_at
+#### Python example
 
-blocks = load_blocks(Path("models/extracted/blade_affine"), workers=1)
-block_id, properties = section_at(blocks, 20.0)
-
-if properties is None:
-    raise ValueError("No accepted geometry at this station")
-
-print("Block:", block_id)
-print("Area:", properties["A"])
-print("Centroid:", properties["Cx"], properties["Cy"])
-```
-
-This example illustrates access to the underlying data, not an external solver integration. The full loader checks geometry and junction consistency; adapters must explicitly handle the gaps and assign physical materials before any mechanical calculations.
-
-### Efficient access to a single section
-
-For a solver adapter that needs only one section or a subset of stations, the selective loader avoids reading all 268 accepted trunks. It uses the manifest to identify the relevant YAML file(s), validates the selected geometry, and caches recently accessed data. At a shared endpoint it may load both adjoining accepted trunks.
+Save the following as `test1.py` in the repository root:
 
 ```python
 import sys
+import argparse
 from pathlib import Path
+from numbers import Real
 
 sys.path.insert(0, "scripts")
+
 from load_composite_blocks_sections import create_section_selector
 
+parser = argparse.ArgumentParser()
+parser.add_argument("z", nargs="*", type=float, default=[20.0])
+args = parser.parse_args()
+
 select, cache_info, total, span = create_section_selector(
-    Path("models/extracted/blade_affine"), cache_size=32
+    Path("models/extracted/blade_affine"),
+    cache_size=32
 )
 
-z = 20.0
-selected = select(z)
+for z in args.z:
+    selected = select(z)
 
-if selected is None:
-    raise ValueError("No accepted geometry at this station")
+    if selected is None:
+        print(f"Z = {z:g} m: unavailable")
+        continue
 
-block_id, stack, count = selected
-properties = stack.section_full_analysis(z)
+    block_id, stack, count = selected
+    properties = stack.section_full_analysis(z)
 
-print("Block:", block_id)
-print("Area:", properties["A"])
-print("Centroid:", properties["Cx"], properties["Cy"])
+    print("\n" + "=" * 60)
+    print(f"SECTION AT Z = {z:g} m")
+    print("Reference plane: global XY")
+    print("Block:", block_id)
+    print("Selected trunks:", count)
+    print("-" * 60)
+
+    for name, value in properties.items():
+        if isinstance(value, Real):
+            print(f"{name:28s}: {value:.12e}")
+        else:
+            print(f"{name:28s}: {value}")
+
+print("\n" + "=" * 60)
 print("Loaded YAML files:", cache_info().misses, "/", total)
+print("Cache hits:", cache_info().hits)
+print("Geometry only; unit polygon weights.")
+print("No structural or mechanical validation.")
 ```
 
-The full-loader example above has been executed on the archived model and returned:
+Run it for the default station, Z = 20 m:
+
+```bash
+python test1.py
+```
+
+Or request several stations within the same process, reusing the selector and its cache:
+
+```bash
+python test1.py 0 20 105
+```
+
+#### Measured output at Z = 20 m
+
+The following values were obtained from the supplied model during an actual execution of the selective example.
 
 ```text
+============================================================
+SECTION AT Z = 20 m
+Reference plane: global XY
 Block: 1
-Area: 1.1116293464925073
-Centroid: 0.3362452216866749 0.45561362659306304
-```
+Selected trunks: 1
+------------------------------------------------------------
+z                           : 2.000000000000e+01
+A                           : 1.111629346493e+00
+Cx                          : 3.362452216867e-01
+Cy                          : 4.556136265931e-01
+Ix                          : 2.445305724392e+00
+Iy                          : 9.417046291055e-01
+Ixy                         : 3.462877077747e-01
+Ip                          : 3.387010353498e+00
+Wx                          : 7.772762835223e-01
+Wy                          : 6.388238468528e-01
+K_torsion                   : 1.127102720826e-02
+Q_na                        : 6.814841258717e-01
+J_sv_cell                   : 0.000000000000e+00
+J_sv_wall                   : 0.000000000000e+00
+J_s_vroark                  : 1.343560067181e-01
+J_s_vroark_fidelity         : 7.450290664390e-02
+I1                          : 2.521224476990e+00
+I2                          : 8.657858765071e-01
+theta_rad                   : -2.158215157900e-01
+theta_deg                   : -1.236566198289e+01
+rx                          : 1.483155137837e+00
+ry                          : 9.204015702447e-01
 
-The selective example was also executed on the archived model and returned exactly the same area and centroid values, with:
-
-```text
+============================================================
 Loaded YAML files: 1 / 268
-real    0m1.629s
+Cache hits: 0
 ```
 
-Only one of the 268 accepted YAML files was loaded (98.88% fewer files). The elapsed time is the measured wall-clock time in the reference local environment, not a general performance guarantee. This example does not validate all junctions across the complete blade. Create the selector once and reuse it for repeated queries at different longitudinal stations.
+The example now also prints a final reminder that the results are geometry only and have not undergone structural or mechanical validation.
+
+**Only one of the 268 accepted YAML files was loaded (99.63% fewer geometry files than the full loader).** The area and centroid agree with the previously executed full-geometry query at this station. The returned dictionary is available directly to Python code; the printed report is only an illustration of the API.
+
+#### Reference system and interpretation
+
+The section lies in the global XY plane at the requested Z coordinate. Centroid coordinates refer to the global X and Y axes; centroidal moments of inertia use axes parallel to the global X and Y axes. The principal moments and angle describe the geometric principal axes. Coordinates are expressed in metres, areas in square metres, and second moments of area in metres to the fourth power.
+
+The native API also returns torsion-related indicators. Their applicability to the reconstructed composite blade has not been validated; zero-valued cell or wall indicators do not imply zero physical torsional rigidity. The model uses unit polygon weights, not physical constitutive or density assignments. A section normal to a curved local blade axis is not generally equivalent to the horizontal section evaluated here.
+
+This example illustrates computational access to the underlying geometry, not an external solver integration. A solver adapter must handle rejected intervals explicitly, define its local reference frame, and assign appropriate physical material properties before mechanical calculations. The selective loader does not perform a full-blade integrity check; the native full loader remains available for that purpose.
 
 ## Geometry gallery
 
@@ -305,7 +356,7 @@ Move the slider or enter a precise global Z coordinate, toggle the legend, and u
 
 ### Clean-clone reproducibility test
 
-The affine reconstruction pipeline was successfully tested
+The affine reconstruction pipeline was successfully tested from a clean public GitHub clone on December 26, 2026.
 
 | Metric | Reproduced result |
 |---|---:|
