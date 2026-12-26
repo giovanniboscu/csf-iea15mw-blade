@@ -295,6 +295,33 @@ Move the slider or enter a precise global Z coordinate, toggle the legend, and u
 | `--line-alpha` (native combined 3D) | Line opacity |
 | `--fast-sections`, `--save-sections` (native) | Selective 2D plotting and lossless WebP export |
 
+
+### Clean-clone reproducibility test
+
+The affine reconstruction pipeline was successfully tested
+
+| Metric | Reproduced result |
+|---|---:|
+| Total intervals | 304 |
+| Accepted intervals | 268 |
+| Rejected intervals | 36 |
+| Independent CSFStacked blocks | 13 |
+| Covered length | 116.980432880 m |
+| Missing length | 0.019567120 m |
+| Longitudinal coverage | 99.983276% |
+| Runtime (20 workers) | 23 min 56 s |
+| Reproducibility check | PASS |
+
+Test environment: AMD Ryzen 7 8745HS, 8 cores / 16 threads,
+15.6 GiB RAM visible to WSL2, Linux kernel 5.15.167.4,
+Python 3.13.12, 20 parallel workers.
+
+All predefined numerical and geometric verification criteria
+matched the archived reference results.
+
+This test demonstrates procedural reproducibility,
+not structural or mechanical validation.
+
 ## Verification and limitations
 
 | Quantity | Archived affine model |
