@@ -2,7 +2,14 @@
 
 ![IEA 15 MW blade – CSF geometric reconstruction](img/iea15mw_csf_cover.webp)
 
-A solver-independent geometric representation of the IEA Wind 15 MW offshore reference wind turbine blade, built with the [Continuous Section Field (CSF)](https://github.com/giovanniboscu/continuous-section-field) framework.
+*Illustrative rendering based on the actual CSF geometry,
+produced with a separate visualization script.*
+
+A solver-independent geometric representation of the IEA Wind 15 MW
+offshore reference wind turbine blade, built with the
+[Continuous Section Field (CSF)](https://github.com/giovanniboscu/continuous-section-field)
+framework.
+
 
 ## Purpose
 
